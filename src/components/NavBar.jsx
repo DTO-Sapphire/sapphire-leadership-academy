@@ -16,10 +16,12 @@ export default function NavBar({ facilitatorMode = false }) {
 
   const participantLinks = [
     { to: '/dashboard', label: 'Home' },
+    // Second in the list so the new class is visible without scrolling the menu
+    { to: '/dashboard/execution-2027', label: 'Execution 2027' },
     { to: '/dashboard/assessment', label: 'Assessment' },
     { to: '/dashboard/reflect', label: 'Reflections' },
     { to: '/dashboard/assignments', label: 'Assignments' },
-    { to: '/dashboard/exercises', label: 'Exercises' },
+    { to: '/dashboard/exercises', label: 'June Exercises' },
     { to: '/dashboard/group-exercise', label: 'Group' },
     { to: '/dashboard/facilitator-feedback', label: 'Feedback' },
     { to: '/dashboard/commit', label: 'Commitments' },

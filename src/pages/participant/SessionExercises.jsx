@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import NavBar from '../../components/NavBar'
+import { isExecution2027 } from '../../lib/classes'
 import toast from 'react-hot-toast'
 import { CheckCircle, Loader, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -18,7 +19,9 @@ async function gradeSubmission(content, description) {
   return res.json()
 }
 
-export default function SessionExercises() {
+// Renders one class's exercises: Execution 2027 when `execution2027` is set,
+// otherwise the June 2026 programme (grouped into session tabs).
+export default function SessionExercises({ execution2027 = false }) {
   const { participant } = useAuth()
   const [exercises, setExercises] = useState([])
   const [submissions, setSubmissions] = useState({})
@@ -26,17 +29,22 @@ export default function SessionExercises() {
   const [submitting, setSubmitting] = useState(null)
   const [grading, setGrading] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [selectedSession, setSelectedSession] = useState(null)
   const [exerciseIndex, setExerciseIndex] = useState(0)
 
   useEffect(() => { if (participant) load() }, [participant])
 
   async function load() {
-    const [{ data: exs }, { data: subs }] = await Promise.all([
+    const [{ data: exs, error: exsError }, { data: subs, error: subsError }] = await Promise.all([
       supabase.from('session_exercises').select('*').order('session_number').order('created_at'),
       supabase.from('session_exercise_submissions').select('*').eq('participant_id', participant.id),
     ])
-    const allExs = exs || []
+    // A failed request used to look exactly like "no exercises yet". Record it so
+    // the page can say "couldn't load" instead (shown only if nothing loaded before).
+    setLoadError(Boolean(exsError || subsError))
+    // Both classes share one table, so keep only the rows for this page's class
+    const allExs = (exs || []).filter(e => isExecution2027(e) === execution2027)
     const subMap = {}
     ;(subs || []).forEach(s => { subMap[s.exercise_id] = s })
     setExercises(allExs)
@@ -92,9 +100,29 @@ export default function SessionExercises() {
     </div>
   )
 
+  if (loadError && exercises.length === 0) return (
+    <div className="min-h-screen bg-gray-50"><NavBar />
+      <div className="max-w-2xl mx-auto px-4 py-6">
+        <div className="card text-center py-12">
+          <p className="text-sm font-semibold text-gray-700">We could not load the exercises.</p>
+          <p className="text-sm text-gray-500 mt-1">Check your connection and try again.</p>
+          <button onClick={() => { setLoading(true); load() }} className="btn-primary mt-4">Try again</button>
+        </div>
+      </div>
+    </div>
+  )
+
+  // Execution 2027 intro text reads its count and deadline from the data,
+  // so it cannot drift from the exercises actually shown below it.
+  const dueText = exercises[0]
+    ? new Date(exercises[0].due_date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null
+
   const grouped = groupExercises(exercises)
   const sessionNums = Object.keys(grouped).sort((a, b) => Number(a) - Number(b))
-  const totalDone = Object.values(submissions).length
+  // `submissions` holds this person's answers for both classes, so count against
+  // the filtered list; counting all of them could show e.g. "14/6 completed".
+  const totalDone = exercises.filter(e => submissions[e.id]).length
 
   const currentList = grouped[selectedSession] || []
   const safeIndex = Math.min(exerciseIndex, Math.max(0, currentList.length - 1))
@@ -133,18 +161,41 @@ export default function SessionExercises() {
       <NavBar />
       <div className="max-w-2xl mx-auto px-4 py-6">
         <div className="mb-5">
-          <h1 className="text-xl font-bold text-gray-900">Class Exercises</h1>
+          <h1 className="text-xl font-bold text-gray-900">{execution2027 ? 'Execution 2027' : 'June 2026 Exercises'}</h1>
           <p className="text-gray-500 text-sm mt-0.5">{totalDone}/{exercises.length} completed</p>
         </div>
 
+        {execution2027 && (
+          <div className="rounded-2xl p-5 mb-5 text-white"
+            style={{ background: 'linear-gradient(120deg, #0A3480 0%, #0F52BA 100%)' }}>
+            <p className="text-xs font-bold text-[#FFAF46] uppercase tracking-widest">Theme</p>
+            <h2 className="text-lg font-bold mt-1">Breaking Organisational Lethargy</h2>
+            <p className="text-sm text-white/80 mt-2 leading-relaxed">
+              Moving from awareness to personal accountability and behavioural change.
+              This is not an academic assessment. It is an opportunity to examine your leadership
+              effectiveness, confront your shortcomings and identify practical changes that will
+              improve execution at Sapphire.
+            </p>
+            {/* The most actionable text on the card, so it is the most readable: white, not small pale blue */}
+            {exercises.length > 0 && (
+              <p className="text-sm font-medium text-white mt-3 leading-relaxed">
+                Complete all {exercises.length} parts individually{dueText ? `, by ${dueText}` : ''}. Write your
+                answer in Word first and paste it in: drafts are not saved, and you cannot edit after submitting.
+              </p>
+            )}
+          </div>
+        )}
+
         {exercises.length === 0 ? (
           <div className="card text-center py-12 text-gray-400 text-sm">
-            No exercises yet — check back after your next session.
+            {execution2027
+              ? 'The exercises for this class are not available yet. Please contact your facilitator.'
+              : 'No exercises yet — check back after your next session.'}
           </div>
         ) : (
           <>
-            {/* Session tabs */}
-            <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
+            {/* Session tabs. Execution 2027 is a single class, so it has none. */}
+            {!execution2027 && <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
               {sessionNums.map(sn => {
                 const list = grouped[sn]
                 const done = list.filter(e => submissions[e.id]).length
@@ -162,7 +213,7 @@ export default function SessionExercises() {
                   </button>
                 )
               })}
-            </div>
+            </div>}
 
             {current && (
               <>
@@ -253,6 +304,7 @@ export default function SessionExercises() {
                         className="btn-primary w-full mt-3">
                         {submitting === current.id ? 'Submitting...' : 'Submit Exercise'}
                       </button>
+                      <p className="text-xs text-gray-500 text-center mt-2">Final: you cannot edit an answer after submitting.</p>
                     </div>
                   )}
                 </div>

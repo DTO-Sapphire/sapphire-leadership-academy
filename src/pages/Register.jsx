@@ -107,7 +107,7 @@ export default function Register() {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-[#0F52BA] mt-1">Join the Academy</h1>
-          <p className="text-gray-500 text-sm">Sapphire Leadership Academy · June 2026</p>
+          <p className="text-gray-500 text-sm">Sapphire Leadership Academy</p>
         </div>
 
         {step === 'form' && (
@@ -138,7 +138,7 @@ export default function Register() {
             <div>
               <label className="label">Email Address *</label>
               <input className="input" type="email" required value={form.email}
-                onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="you@sapphirevirtualnetworks.com" />
+                onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="you@sapphirevirtual.com" />
             </div>
             <div>
               <label className="label">Phone Number *</label>

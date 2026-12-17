@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import ParticipantRoute from './components/ParticipantRoute'
 import FacilitatorRoute from './components/FacilitatorRoute'
+import { EXECUTION_2027_PATH } from './lib/classes'
 
 const Landing                   = lazy(() => import('./pages/Landing'))
 const NotFound                  = lazy(() => import('./pages/NotFound'))
@@ -70,7 +71,11 @@ export default function App() {
           <Route path="/dashboard/growth" element={<Growth />} />
           <Route path="/dashboard/mentorship" element={<ParticipantMentorship />} />
           <Route path="/dashboard/peer-feedback" element={<PeerFeedback />} />
-          <Route path="/dashboard/exercises" element={<SessionExercises />} />
+          {/* Same component, two classes. The different `key`s matter: without them
+              React would reuse one instance when you navigate between the two
+              routes and keep the other class's exercises in state. */}
+          <Route path="/dashboard/exercises" element={<SessionExercises key="june-2026" />} />
+          <Route path={EXECUTION_2027_PATH} element={<SessionExercises key="execution-2027" execution2027 />} />
           <Route path="/dashboard/group-exercise" element={<GroupExercise />} />
           <Route path="/dashboard/facilitator-feedback" element={<FacilitatorFeedback />} />
         </Route>

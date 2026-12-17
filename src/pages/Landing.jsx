@@ -71,6 +71,17 @@ export default function Landing() {
         </Link>
       </nav>
 
+      {/* New class announcement. Sits above the hero because the rest of this
+          page describes the June 2026 programme, and new staff arrive here first. */}
+      <div className="bg-[#FFAF46] px-4 py-4 text-center text-[#0A3480]">
+        <p className="text-xs font-bold uppercase tracking-widest">New class</p>
+        <p className="text-lg font-bold mt-0.5">Execution 2027: Breaking Organisational Lethargy</p>
+        <p className="text-sm mt-1">
+          New to the platform? <Link to="/register" className="font-bold underline">Register</Link>.
+          {' '}Already registered? <Link to="/login" className="font-bold underline">Log in</Link>.
+        </p>
+      </div>
+
       {/* Hero */}
       <section
         style={{ background: 'linear-gradient(140deg, #0A3480 0%, #0F52BA 55%, #00C2CB 100%)' }}

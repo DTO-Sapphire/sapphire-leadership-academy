@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import NavBar from '../../components/NavBar'
+import { isExecution2027 } from '../../lib/classes'
 import toast from 'react-hot-toast'
 
 const FIELDS = [
@@ -89,6 +90,15 @@ export default function FacilitatorScorecard() {
     result.exSubs = exSubs || []
     result.allAssigns = allAssigns || []
     result.allExs = allExs || []
+    // Execution 2027 is a separate class, so count it apart from the June exercises.
+    // Mixing them would make a June leader who finished every June exercise look incomplete.
+    const answered = new Set(result.exSubs.map(s => s.exercise_id))
+    const juneExs = result.allExs.filter(e => !isExecution2027(e))
+    const execExs = result.allExs.filter(isExecution2027)
+    result.juneExTotal = juneExs.length
+    result.juneExDone = juneExs.filter(e => answered.has(e.id)).length
+    result.execExTotal = execExs.length
+    result.execExDone = execExs.filter(e => answered.has(e.id)).length
     setComputed(result)
   }
 
@@ -183,7 +193,8 @@ export default function FacilitatorScorecard() {
                   </div>
                   <div className="text-xs text-gray-500 text-right">
                     <div>{computed.assignSubs?.length || 0}/{computed.allAssigns?.length || 0} assignments</div>
-                    <div>{computed.exSubs?.length || 0}/{computed.allExs?.length || 0} exercises</div>
+                    <div>{computed.juneExDone || 0}/{computed.juneExTotal || 0} exercises</div>
+                    {computed.execExTotal > 0 && <div>{computed.execExDone}/{computed.execExTotal} Execution 2027</div>}
                   </div>
                 </div>
                 <div className="p-4 space-y-4">
@@ -215,10 +226,12 @@ export default function FacilitatorScorecard() {
                           return (
                             <div key={e.id} className={`rounded-lg p-3 text-xs border ${sub ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
                               <div className="flex items-center justify-between mb-1">
-                                <span className="font-semibold text-gray-700">Session {e.session_number} — {e.title}</span>
+                                <span className="font-semibold text-gray-700">{isExecution2027(e) ? 'Execution 2027' : `Session ${e.session_number}`} — {e.title}</span>
                                 <span className={sub ? 'badge-green' : 'badge-red'}>{sub ? 'Submitted' : 'Not submitted'}</span>
                               </div>
-                              {sub && <p className="text-gray-600 mt-1 leading-relaxed">{sub.content.length > 200 ? sub.content.slice(0, 200) + '…' : sub.content}</p>}
+                              {/* Execution 2027 answers are shown in full: they are candid reflections
+                                  that MD reads in the session, so a 200-character preview is not enough. */}
+                              {sub && <p className="text-gray-600 mt-1 leading-relaxed whitespace-pre-line">{isExecution2027(e) || sub.content.length <= 200 ? sub.content : sub.content.slice(0, 200) + '…'}</p>}
                             </div>
                           )
                         })}

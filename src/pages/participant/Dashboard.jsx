@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import { cache } from '../../lib/cache'
 import NavBar from '../../components/NavBar'
+import { EXECUTION_2027_PATH, EXECUTION_2027_SESSION } from '../../lib/classes'
 import { CheckCircle, BookOpen, Star, TrendingUp, AlertCircle, Copy, Check, User } from 'lucide-react'
 
 function ShareLink() {
@@ -100,6 +101,10 @@ export default function Dashboard() {
     ? (new Date(currentWeekAssignment.due_date + 'T23:59:59') - new Date()) / (1000 * 60 * 60 * 24)
     : null
   const showAssignmentBanner = currentWeekAssignment && !currentAssignmentDone && assignmentDaysLeft !== null && assignmentDaysLeft <= 2
+  // Progress for the new-class card. An empty list means the class has no
+  // exercises (or they failed to load), and the card is hidden.
+  const executionIds = exercisesBySession[EXECUTION_2027_SESSION] || []
+  const executionDone = executionIds.filter(id => submittedExerciseIds.has(id)).length
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -114,6 +119,23 @@ export default function Dashboard() {
             <ShareLink />
           </div>
         </div>
+
+        {executionIds.length > 0 && (
+          <Link to={EXECUTION_2027_PATH}
+            style={{ background: 'linear-gradient(120deg, #0A3480 0%, #0F52BA 100%)' }}
+            className="block text-white rounded-2xl p-5 mb-6 shadow-md hover:shadow-lg transition-shadow focus-visible:ring-2 focus-visible:ring-[#FFAF46] focus-visible:ring-offset-2">
+            <p className="text-xs font-bold text-[#FFAF46] uppercase tracking-widest">New class</p>
+            <h2 className="text-xl font-bold mt-1">Execution 2027</h2>
+            <p className="text-sm text-white/80 mt-1">Breaking Organisational Lethargy: moving from awareness to personal accountability and behavioural change.</p>
+            <div className="flex items-center justify-between gap-3 mt-4">
+              <span className="text-xs text-[#98DFEA] font-semibold">{executionDone} of {executionIds.length} completed</span>
+              {/* Navy text, not white: white on this orange is only about 1.8:1 contrast, which is hard to read on a phone in daylight */}
+              <span className="bg-[#FFAF46] text-[#0A3480] text-sm font-bold px-4 py-2 rounded-xl">
+                {executionDone === 0 ? 'Start the class' : executionDone === executionIds.length ? 'View my answers' : 'Continue'} <span aria-hidden="true">→</span>
+              </span>
+            </div>
+          </Link>
+        )}
 
         {/* Banners */}
         {!baseline && (
@@ -192,7 +214,7 @@ export default function Dashboard() {
 
         {/* Sessions list */}
         <div className="card">
-          <h2 className="font-bold text-gray-900 mb-4">Programme Sessions</h2>
+          <h2 className="font-bold text-gray-900 mb-4">June 2026 Programme Sessions</h2>
           <div className="space-y-3">
             {sessions.map(s => {
               const attended = attendedIds.has(s.id)
